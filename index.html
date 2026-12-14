@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escape aus der Lichterwerkstatt</title>
+<meta name="claude:search" content="Ein weihnachtlicher digitaler Escape-Room für den Physikunterricht, Einstieg in die Optik. Gruppen wählen ihre Startstation, führen an sieben Stationen kleine Licht-Experimente durch und knacken mit den Beobachtungen Zahlen-, Pfeil- und Wortschlösser. Jede gelöste Station lässt eine Glühbirne einer Lichterkette aufleuchten und liefert einen Buchstaben für das Schlusswort. Zu jeder Station gibt es eine Bonusfrage für schnelle Gruppen, die Bonussterne bringt. Nachtblaue Winteroptik mit Schneefall, goldenen Lichtern und roten Akzenten.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1f2e;--deep:#081624;--card:#13324a;--ink:#f4efe4;--mute:#b9c7d3;--gold:#f2b632;--red:#d8342c;--green:#2f8f5b;--line:#2a4a63}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.deco{font-family:"Mountains of Christmas",Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:10px 18px;font-weight:800}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+
+<style>
+.hero{padding:26px 0 10px;text-align:center}
+.hero h1{font-size:clamp(38px,7vw,64px);color:var(--gold);text-shadow:0 0 18px rgba(242,182,50,.35)}
+.hero p{max-width:720px;margin:10px auto 0;color:var(--mute)}
+.chain{margin:18px auto 0;max-width:980px}
+.chain svg{width:100%;height:auto;display:block}
+.bulb{transition:fill .6s, filter .6s}
+.bulb.on{filter:url(#glow)}
+.lbl{font:800 26px Nunito,sans-serif;fill:var(--mute)}
+.lbl.on{fill:#fff}
+.num{font:700 15px Nunito,sans-serif;fill:#7f95a8}
+</style>
+<header class="hero wrap">
+  <h1>Escape aus der Lichterwerkstatt</h1>
+  <p>Rudolph hat in der Lichterwerkstatt alle Lichter ausgeknipst und die Tür mit einem Buchstabenschloss verriegelt. An jeder Station knackt ihr mit eurem Experiment ein Schloss. Dann leuchtet eine Birne auf und ihr bekommt einen Buchstaben.</p>
+  <div class="chain"><svg id="chain" viewBox="0 0 980 190" role="img" aria-label="Lichterkette mit sieben Birnen"></svg></div>
+</header>
+
+<style>
+.panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px;margin:18px auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.panel h2{font-size:clamp(28px,4.5vw,40px);color:var(--gold)}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:16px}
+.groups button{background:var(--red);color:#fff;font-size:19px;min-height:64px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.groups button:hover{background:#ea4238}
+.route{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
+.route span{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--deep);border:2px solid var(--line);font-weight:800}
+.route span.done{background:var(--green);border-color:var(--green)}
+.route span.now{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 3px rgba(242,182,50,.25)}
+.route i{color:#7f95a8;font-style:normal}
+.muted{color:var(--mute)}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.ghost{background:transparent;border:2px solid var(--line);color:var(--mute);min-height:44px;font-weight:700}
+.ghost:hover{border-color:var(--gold);color:var(--ink)}
+</style>
+<section class="wrap" id="start"></section>
+
+<style>
+.station{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;margin-top:14px}
+@media(max-width:760px){.station{grid-template-columns:minmax(0,1fr)}}
+.task{background:var(--deep);border-radius:16px;padding:18px}
+.task h3{margin:0 0 8px;font-size:19px;color:var(--gold)}
+.task ol{margin:0;padding-left:22px}
+.task li{margin-bottom:6px}
+.lock{background:linear-gradient(160deg,#1a4664,#0f2a40);border:2px solid var(--gold);border-radius:16px;padding:18px;position:relative}
+.lock .q{font-weight:800;font-size:19px;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opts button,.dirs button,.tog button{background:#f4efe4;color:#122334;text-align:left}
+.opts button:hover,.dirs button:hover,.tog button:hover{background:#fff}
+.dirs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dirs button{text-align:center;font-size:30px;min-height:70px}
+.tog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tog button.sel{background:var(--gold)}
+.digits{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.digits label{display:grid;gap:4px;font-size:14px;color:var(--mute);text-align:center}
+.digits input{width:72px;height:72px;text-align:center;font-size:34px;font-weight:800;border-radius:12px;border:2px solid var(--line);background:#f4efe4;color:#122334}
+.word{width:100%;height:56px;border-radius:12px;border:2px solid var(--line);background:#f4efe4;color:#122334;padding:0 14px;font-size:20px;margin-bottom:12px}
+.go{background:var(--gold);color:#1b1405;width:100%}
+.go:hover{background:#ffc94d}
+.mirror{background:#fdf7ea;color:#7f1416;border:3px solid var(--gold);border-radius:12px;padding:14px;text-align:center;transform:scaleX(-1);font:700 22px Georgia,serif;margin-bottom:14px}
+.mirror small{display:block;font-size:17px;margin-top:4px}
+.fb{min-height:28px;margin-top:12px;font-weight:700}
+.fb.bad{color:#ff8f86}
+.hint{margin-top:8px;background:rgba(242,182,50,.12);border-left:4px solid var(--gold);padding:8px 12px;border-radius:6px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.won{text-align:center;padding:10px 0}
+.won .big{font-size:64px;font-weight:800;color:var(--gold);font-family:"Mountains of Christmas",Georgia,serif;line-height:1}
+.pts{color:var(--gold);font-weight:800}
+.big2{font-size:24px}
+.bonus{margin-top:16px;border-top:2px dashed rgba(242,182,50,.5);padding-top:14px}
+.bh{color:var(--gold);font-weight:800;font-size:19px}
+.bsub{margin:2px 0 10px;font-size:15px}
+.bres{font-weight:800;color:#9fe0b8}
+.mword{background:#fdf7ea;color:#7f1416;border-radius:10px;padding:10px;text-align:center;font:800 28px Nunito,sans-serif;letter-spacing:.08em;margin-bottom:12px}
+.next{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:18px}
+.next .go{width:auto}
+</style>
+<section class="wrap" id="play"></section>
+
+<style>
+.final .slots{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+.final .slots input{width:58px;height:70px;text-align:center;font-size:34px;font-weight:800;text-transform:uppercase;border-radius:12px;border:2px solid var(--gold);background:#fdf7ea;color:#7f1416}
+.final .slots label{display:grid;gap:4px;text-align:center;font-size:13px;color:var(--mute)}
+.door{text-align:center;padding:20px 0}
+.door .big{font-size:clamp(44px,9vw,84px);color:var(--gold);font-family:"Mountains of Christmas",Georgia,serif;line-height:1;text-shadow:0 0 24px rgba(242,182,50,.5)}
+footer{color:#7f95a8;font-size:14px;text-align:center;padding:20px 0 40px}
+</style>
+<section class="wrap" id="final"></section>
+<footer class="wrap">Physik 8 · Weihnachtliche Lichtspiele · Der Fortschritt wird nur auf diesem Gerät gespeichert.</footer>
+</main>
+
+<script>
+{
+const ST=[
+ {t:"Selfie in der Christbaumkugel",l:"TA==",
+  steps:["Schaut euch in der Christbaumkugel an, erst von weitem, dann ganz nah.","Vergleicht mit der Rückseite und der Innenseite des Löffels."],
+  type:"tog",q:"Stellt das Schloss so ein, wie euer Spiegelbild in der Christbaumkugel aussieht:",
+  a:[["aufrecht","kopfüber"],["vergrößert","verkleinert"]],k:"0-1",
+  b:{q:"Wo im Straßenverkehr hängen solche gewölbten Spiegel und wozu?",a:["Am Zebrastreifen, damit sich die Autofahrer selbst sehen", "An unübersichtlichen Ausfahrten, damit man einen großen Bereich überblickt", "In Tunneln, damit es dort heller wird"],k:1,ex:"Gewölbte Spiegel zeigen ein verkleinertes Bild mit sehr großem Blickfeld. Deshalb hängen sie an Ausfahrten und Kreuzungen, wo man um die Ecke schauen muss."},
+  hint:"Steht ihr in der Kugel auf dem Kopf? Passt mehr oder weniger von euch und dem Raum hinein als im normalen Spiegel?"},
+ {t:"Das Rentier läuft rückwärts",l:"SQ==",
+  steps:["Malt einen dicken Pfeil nach rechts auf eine Karte: Das Rentier läuft nach rechts.","Haltet die Karte hinter das Wasserglas und entfernt sie langsam."],
+  type:"dir",q:"In welche Richtung läuft das Rentier, wenn die Karte weiter weg ist?",k:"l",
+  b:{q:"Warum ist nur links und rechts vertauscht, aber nicht oben und unten?",a:["Wasser lenkt Licht nur nach links und rechts ab", "Weil unsere Augen nebeneinander sitzen", "Das Glas ist nur waagerecht gewölbt, senkrecht ist es gerade"],k:2,ex:"Das Glas ist rundherum gewölbt, aber von oben nach unten gerade. Nur in der gewölbten Richtung kreuzen sich die Lichtstrahlen."},
+  hint:"Haltet die Karte mindestens 10 cm hinter das volle Glas und schaut genau auf die Pfeilspitze."},
+ {t:"Der Goldtaler taucht auf",l:"Qw==",
+  steps:["Kopf senken, bis der Taler gerade hinter dem Tassenrand verschwindet.","Partner gießt langsam Wasser ein. Kopf stillhalten!"],
+  type:"mc",q:"Wo scheint der Taler zu liegen, wenn Wasser in der Tasse ist?",
+  a:["Tiefer als vorher","Höher als vorher","Genau gleich, man sieht ihn nur nicht"],k:"1",
+  b:{q:"Ein Schwimmbecken sieht von oben betrachtet …",a:["flacher aus, als es wirklich ist", "tiefer aus, als es wirklich ist", "genau so tief aus, wie es ist"],k:0,ex:"Wie der Taler scheint auch der Beckenboden höher zu liegen. Darum: Nie kopfüber in unbekanntes Wasser springen!"},
+  hint:"Ohne Wasser war der Taler versteckt. Was muss passieren, damit ihr über den Rand hinweg auf ihn schauen könnt?"},
+ {t:"Lichtermeer aus einem Teelicht",l:"SA==",
+  steps:["Spiegel wie ein Buch aufstellen, LED-Teelicht davor.","Zählt alle Teelichter bei 90°, 60° und 45°, das echte mitgezählt."],
+  type:"num",q:"Zahlenschloss: Wie viele Teelichter seht ihr insgesamt?",a:["90°","60°","45°"],k:"468",
+  b:{q:"Wie viele Teelichter seht ihr insgesamt bei einem Winkel von 30°?",a:["10", "12", "15"],k:1,ex:"Je kleiner der Winkel, desto mehr Bilder: Bei 30° passt der Winkel 12-mal in 360°, also seht ihr 12 Teelichter (11 Spiegelbilder und das echte)."},
+  hint:"Zählt das echte Teelicht mit! Stellt es genau in die Mitte und messt den Winkel mit dem Geodreieck nach."},
+ {t:"Der unsichtbare Eiszapfen",l:"VA==",
+  steps:["Stellt einen Eiszapfen ins Wasser, den anderen ins Öl.","Schaut von der Seite: Wo seht ihr ihn gut, wo kaum?"],
+  type:"mc",q:"In welchem Glas wird der Eiszapfen fast unsichtbar?",
+  a:["Im Glas mit Wasser","Im Glas mit Öl","In beiden Gläsern","In keinem Glas"],k:"1",
+  b:{q:"Warum können wir eine durchsichtige Fensterscheibe überhaupt sehen?",a:["Glas leuchtet selbst ganz schwach", "An der Scheibe wird etwas Licht zurückgeworfen und an ihren Kanten abgelenkt", "Glas ist eigentlich gar nicht durchsichtig"],k:1,ex:"Spiegelungen und das abgeknickte Licht an den Kanten verraten die Scheibe. Im Öl fehlt genau das, darum verschwindet der Eiszapfen."},
+  hint:"Schaut genau auf die Kanten des Glasstabs. Wo verschwinden sie?"},
+ {t:"Der Wichtel versteckt sich",l:"RQ==",
+  steps:["Bild in den Beutel stecken, verschließen, senkrecht ins Wasser tauchen.","Erst von vorne, dann schräg von der Seite oder von oben schauen."],
+  type:"mc",q:"Wie sieht der Beutel aus, wenn ihr schräg darauf schaut?",
+  a:["Ganz schwarz","Wie ein silberner Spiegel","Rot leuchtend","Genau wie von vorne"],k:"1",
+  b:{q:"Wo nutzt die Technik aus, dass Licht im Wasser oder Glas „gefangen“ bleibt?",a:["Im Glasfaserkabel für schnelles Internet", "In der Glühbirne", "In der Sonnenbrille"],k:0,ex:"In einer Glasfaser wird das Licht an der Wand immer wieder vollständig zurückgeworfen und kommt so kilometerweit voran."},
+  hint:"Schaut sehr flach, fast streifend, durch die Glaswand auf den Beutel."},
+ {t:"Spiegel-Sterne",l:"Ug==",
+  steps:["Haltet den Spiegel an den Bildschirm und lest die Geheimbotschaft.","Danach: Stern-Challenge auf dem Arbeitsblatt, nur mit Blick in den Spiegel."],
+  type:"word",q:"Wie heißt das letzte Wort der Geheimbotschaft?",k:"spiegelschrift",
+  b:{q:"Haltet den Spiegel senkrecht neben das Wort. Welches Wort sieht im Spiegel genau gleich aus?",a:["ANNA", "LAMA", "OTTO"],k:2,ex:"O und T sind links und rechts gleich, und OTTO ist von hinten gelesen wieder OTTO. Bei ANNA klappt es nicht, weil das N im Spiegel verkehrt herum aussieht."},
+  hint:"Haltet den Spiegel senkrecht direkt neben das goldene Feld und lest im Spiegel."}
+];
+const KEY="lichterwerkstatt-v2";
+let S={g:0,cur:0,done:[],miss:{},t0:0,end:0,bp:{},bm:{}};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.done)S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const stars=()=>Object.values(S.bp).reduce((a,b)=>a+b,0);
+const order=g=>Array.from({length:7},(_,i)=>(g-1+i)%7);
+const L=i=>atob(ST[i].l);
+
+function chain(){
+  const cols=["#e23b33","#f2b632","#3fb36f","#4aa3e8","#e23b33","#f2b632","#3fb36f"];
+  let s='<defs><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  s+='<path d="M10 30 Q 80 70 140 40 T 280 40 T 420 40 T 560 40 T 700 40 T 840 40 T 970 30" fill="none" stroke="#5b6f52" stroke-width="4"/>';
+  for(let i=0;i<7;i++){const x=70+i*140,on=S.done.includes(i);
+    s+=`<rect x="${x-9}" y="44" width="18" height="16" rx="3" fill="#8b9aa6"/>`;
+    s+=`<path class="bulb${on?' on':''}" d="M${x} 58 C ${x+26} 66, ${x+22} 112, ${x} 124 C ${x-22} 112, ${x-26} 66, ${x} 58 Z" fill="${on?cols[i]:'#2b3e4f'}" stroke="${on?'#fff8':'#40586b'}" stroke-width="2"/>`;
+    s+=`<text class="lbl${on?' on':''}" x="${x}" y="164" text-anchor="middle">${on?L(i):'?'}</text>`;
+    s+=`<text class="num" x="${x}" y="184" text-anchor="middle">Station ${i+1}</text>`;}
+  $("chain").innerHTML=s;
+}
+
+function start(){
+  if(S.g){$("start").innerHTML="";return}
+  $("start").innerHTML=`<div class="panel"><h2>Welche Gruppe seid ihr?</h2>
+  <p class="muted">Jede Gruppe beginnt an der Station mit ihrer Gruppennummer und läuft dann weiter: 1 → 2 → … → 7 → 1.</p>
+  <div class="groups">${[1,2,3,4,5,6,7].map(g=>`<button data-g="${g}">Gruppe ${g}</button>`).join("")}</div></div>`;
+  $("start").querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{S.g=+b.dataset.g;S.cur=0;S.t0=Date.now();save();render()});
+}
+
+function route(){
+  return `<div class="route" aria-label="Eure Route">${order(S.g).map((s,i)=>`${i?'<i>›</i>':''}<span class="${S.done.includes(s)?'done':''}${i===S.cur?' now':''}">${s+1}</span>`).join("")}</div>`;
+}
+
+function lockHTML(i){
+  const s=ST[i];
+  if(s.type==="mc")return `<div class="opts">${s.a.map((t,j)=>`<button data-a="${j}">${t}</button>`).join("")}</div>`;
+  if(s.type==="dir")return `<div class="dirs">${[["l","←","nach links"],["r","→","nach rechts"],["u","↑","nach oben"],["d","↓","nach unten"]].map(([k,a,n])=>`<button data-a="${k}" aria-label="${n}">${a}</button>`).join("")}</div>`;
+  if(s.type==="tog")return s.a.map((p,r)=>`<div class="tog" data-row="${r}">${p.map((t,j)=>`<button data-v="${j}">${t}</button>`).join("")}</div>`).join("")+`<button class="go" id="chk">Schloss öffnen</button>`;
+  if(s.type==="num")return `<div class="digits">${s.a.map((t,j)=>`<label>${t}<input inputmode="numeric" maxlength="2" id="d${j}" aria-label="Teelichter bei ${t}"></label>`).join("")}</div><button class="go" id="chk">Schloss öffnen</button>`;
+  return `<div class="mirror">Frohe Weihnachten!<small>Das Christkind liest auch Spiegelschrift.</small></div><input class="word" id="w" placeholder="Letztes Wort eintippen" autocomplete="off"><button class="go" id="chk">Schloss öffnen</button>`;
+}
+
+function play(){
+  const P=$("play");
+  if(!S.g||S.end){P.innerHTML="";return}
+  if(S.cur>=7){P.innerHTML="";return}
+  const i=order(S.g)[S.cur],s=ST[i],solved=S.done.includes(i),nxt=S.cur<6?order(S.g)[S.cur+1]+1:null;
+  P.innerHTML=`<div class="panel"><div class="top"><div><span class="muted">Gruppe ${S.g} · Station ${S.cur+1} von 7 · </span><span class="pts">★ ${stars()} ${stars()===1?"Bonusstern":"Bonussterne"}</span>${route()}</div><button class="ghost" id="reset">Neu starten</button></div>
+  <div class="station">
+   <div class="task"><h2>Station ${i+1}: ${s.t}</h2><h3 style="margin-top:14px">Kurzanleitung</h3><ol>${s.steps.map(x=>`<li>${x}</li>`).join("")}</ol><p class="muted" style="margin:10px 0 0">Die ausführliche Anleitung steht auf eurem Arbeitsblatt.</p></div>
+   <div class="lock" id="lock">${solved?`<div class="won"><div class="muted">Schloss geknackt! Euer Buchstabe:</div><div class="big">${L(i)}</div><p>Die Birne von Station ${i+1} leuchtet. Schreibt den Buchstaben auf das Arbeitsblatt.</p></div>${bonusHTML(i)}`:`<p class="q">${s.q}</p>${lockHTML(i)}<div class="fb" id="fb" aria-live="polite"></div><div id="hint"></div>`}</div>
+  </div>
+  <div class="next"><span class="muted">${solved?"Wartet auf das Glöckchen.":"Die Zeit ist um? Dann geht trotzdem weiter. Diese Station könnt ihr am Ende noch knacken."}</span>
+  <button class="go" id="nx">${nxt?`Weiter zu Station ${nxt}`:"Zum Schlusstor"}</button></div></div>`;
+  $("nx").onclick=()=>{S.cur++;save();render();window.scrollTo({top:$("play").offsetTop-10,behavior:"smooth"})};
+  $("reset").onclick=askReset;
+  if(!solved)bind(i);else bindBonus(i);
+  showHint(i);
+}
+
+function bonusHTML(i){
+  const b=ST[i].b,done=i in S.bp,m=S.bm[i]||0;
+  return `<div class="bonus" id="bonus"><div class="bh">★ Weihnachtsknobelei für Schnelle</div>
+  <p class="muted bsub">Erster Versuch: 2 Bonussterne · zweiter Versuch: 1 Bonusstern</p>
+  <p class="q">${b.q}</p>
+  ${i===6?'<div class="mword">OTTO · ANNA · LAMA</div>':''}
+  ${done?`<p class="bres">${S.bp[i]?`Richtig! +${S.bp[i]} ${S.bp[i]>1?"Bonussterne":"Bonusstern"}.`:`Diesmal leider kein Bonusstern. Richtig ist: <b>${b.a[b.k]}</b>`}</p><p>${b.ex}</p>`:
+  `<div class="opts">${b.a.map((t,j)=>`<button data-b="${j}">${t}</button>`).join("")}</div><div class="fb" id="bfb" aria-live="polite">${m?"Nicht ganz. Ihr habt noch einen Versuch für 1 Bonusstern.":""}</div>`}</div>`;
+}
+function bindBonus(i){
+  const box=$("bonus");if(!box)return;
+  box.querySelectorAll("[data-b]").forEach(btn=>btn.onclick=()=>{
+    const b=ST[i].b;
+    if(+btn.dataset.b===b.k){S.bp[i]=(S.bm[i]||0)?1:2;save();render();if(S.bp[i])burst(60)}
+    else{S.bm[i]=(S.bm[i]||0)+1;if(S.bm[i]>=2)S.bp[i]=0;save();render()}});
+}
+
+function showHint(i){const h=$("hint");if(h&&(S.miss[i]||0)>=2)h.innerHTML=`<div class="hint"><b>Tipp:</b> ${ST[i].hint}</div>`}
+
+function bind(i){
+  const s=ST[i],lock=$("lock"),check=v=>{
+    if(String(v)===s.k){S.done.push(i);save();render()}
+    else{S.miss[i]=(S.miss[i]||0)+1;save();lock.classList.remove("shake");void lock.offsetWidth;lock.classList.add("shake");
+      const f=$("fb");f.className="fb bad";f.textContent="Das Schloss bleibt zu. Schaut euch das Experiment noch einmal genau an!";showHint(i)}};
+  if(s.type==="mc"||s.type==="dir")lock.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>check(b.dataset.a));
+  if(s.type==="tog"){const sel=[null,null];
+    lock.querySelectorAll(".tog").forEach(row=>row.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      row.querySelectorAll("button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");sel[+row.dataset.row]=b.dataset.v}));
+    $("chk").onclick=()=>{if(sel.includes(null)){$("fb").textContent="Wählt in beiden Reihen etwas aus.";return}check(sel.join("-"))}}
+  if(s.type==="num"){$("chk").onclick=()=>check([0,1,2].map(j=>parseInt($("d"+j).value,10)).join(""))}
+  if(s.type==="word"){const go=()=>check($("w").value.trim().toLowerCase().replace(/[.!]/g,""));$("chk").onclick=go;$("w").onkeydown=e=>{if(e.key==="Enter")go()}}
+}
+
+function final(){
+  const F=$("final");
+  if(!S.g){F.innerHTML="";return}
+  if(S.end){const m=Math.round((S.end-S.t0)/60000);
+    F.innerHTML=`<div class="panel door"><div class="big">Die Tür ist offen!</div><p style="font-size:20px">Alle Lichter brennen wieder. Frohe Weihnachten, Gruppe ${S.g}!</p><p class="pts big2">★ ${stars()} von 14 Bonussternen</p><p class="muted">Ihr habt ${m} Minuten gebraucht.</p><button class="ghost" id="reset">Neu starten</button></div>`;
+    $("reset").onclick=askReset;return}
+  if(S.cur<7){F.innerHTML="";return}
+  const open=[0,1,2,3,4,5,6].filter(i=>!S.done.includes(i));
+  F.innerHTML=`<div class="panel final"><h2>Das Schlusstor</h2>
+  ${open.length?`<p>Noch nicht alle Birnen leuchten. Knackt zuerst diese Stationen:</p><div class="route">${open.map(i=>`<button class="ghost" data-s="${i}">Station ${i+1}</button>`).join("")}</div>`:
+  `<p>Alle sieben Birnen leuchten! Tragt die Buchstaben in der Reihenfolge der Stationsnummern ein.</p>
+  <div class="slots">${[0,1,2,3,4,5,6].map(i=>`<label>${i+1}<input maxlength="1" id="f${i}" aria-label="Buchstabe Station ${i+1}" autocomplete="off"></label>`).join("")}</div>
+  <button class="go" id="fin">Tür öffnen</button><div class="fb" id="ffb" aria-live="polite"></div>`}</div>`;
+  F.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{S.cur=order(S.g).indexOf(+b.dataset.s);save();render();window.scrollTo({top:$("play").offsetTop-10,behavior:"smooth"})});
+  const ins=[...F.querySelectorAll(".slots input")];
+  ins.forEach((x,j)=>x.oninput=()=>{if(x.value&&ins[j+1])ins[j+1].focus()});
+  if($("fin"))$("fin").onclick=()=>{const w=ins.map(x=>x.value.toUpperCase()).join("");
+    if(w===ST.map((_,i)=>L(i)).join("")){S.end=Date.now();save();render();burst()}
+    else{$("ffb").className="fb bad";$("ffb").textContent="Das Schloss klemmt. Stimmt die Reihenfolge 1 bis 7?"}};
+}
+
+function askReset(e){
+  const b=e.currentTarget;if(b.dataset.sure){try{localStorage.removeItem(KEY)}catch(e){}S={g:0,cur:0,done:[],miss:{},t0:0,end:0,bp:{},bm:{}};render();return}
+  b.dataset.sure=1;b.textContent="Wirklich alles löschen? Nochmal tippen";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="Neu starten"}},4000);
+}
+
+function render(){chain();start();play();final()}
+render();
+
+/* Schnee */
+const cv=$("snow"),cx=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let fl=[],boost=0;
+function size(){cv.width=innerWidth;cv.height=innerHeight;fl=Array.from({length:Math.round(innerWidth/14)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*2.6,v:.4+Math.random()*1.1,d:Math.random()*6}))}
+const ro=new ResizeObserver(size);ro.observe(document.body);size();
+function burst(n){boost=n||240}
+function tick(){cx.clearRect(0,0,cv.width,cv.height);
+  for(const f of fl){f.y+=f.v*(boost?2.5:1);f.d+=.01;f.x+=Math.sin(f.d)*.4;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}
+    cx.fillStyle=boost&&f.r>2.6?"#f2b632":"rgba(255,255,255,.75)";cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}
+  if(boost)boost--;requestAnimationFrame(tick)}
+if(!still)tick();
+}
+</script>
+</body>
+</html>
